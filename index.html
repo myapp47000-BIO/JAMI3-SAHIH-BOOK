@@ -1,0 +1,439 @@
+﻿<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>منهج أحكام الأحاديث | الجامع الصحيح — مشروع رسوخ</title>
+  <meta name="description" content="قراءة تطبيقية تفاعلية في الجامع الصحيح للإمام الربيع بن حبيب: أبواب الكتاب، تصنيف الأحاديث، الأحكام المستنبطة، الملخصات، التطبيقات الحياتية، والخرائط الذهنية. إخراج الأستاذ حاج امحمد قاسم بن ح عمر — مشروع رسوخ، مدرسة أبي سالم تجنينت.">
+  <meta name="keywords" content="الجامع الصحيح, مسند الإمام الربيع, الربيع بن حبيب, أحكام الأحاديث, مشروع رسوخ, مدرسة أبي سالم, تجنينت, حاج امحمد قاسم بن ح عمر">
+  <meta name="theme-color" content="#0c4f43">
+  <meta name="color-scheme" content="light dark">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="أحكام الأحاديث">
+  <meta name="application-name" content="منهج أحكام الأحاديث — رسوخ">
+  <meta name="msapplication-TileColor" content="#0c4f43">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-180.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css?v=1.0.9">
+</head>
+<body>
+  <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
+  <div class="bg-decor" aria-hidden="true">
+    <span class="bg-orb bg-orb-1"></span>
+    <span class="bg-orb bg-orb-2"></span>
+    <span class="bg-grid"></span>
+  </div>
+
+  <!-- ================= الشريط العلوي ================= -->
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <button class="icon-btn menu-btn" id="menuBtn" aria-label="فتح القائمة" aria-expanded="false" aria-controls="sidebar">☰</button>
+      <a class="brand-mark" href="#home" data-go="home" aria-label="الرئيسية">
+        <svg viewBox="0 0 48 48" aria-hidden="true">
+          <path d="M24 4 40 10v12c0 10.4-6.6 17.2-16 21C14.6 39.2 8 32.4 8 22V10z" fill="currentColor" opacity=".16"/>
+          <path d="M24 4 40 10v12c0 10.4-6.6 17.2-16 21C14.6 39.2 8 32.4 8 22V10z" fill="none" stroke="currentColor" stroke-width="2"/>
+          <path d="M15 20h18M15 26h18M15 32h10" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="31.5" cy="32" r="4.6" fill="none" stroke="currentColor" stroke-width="2"/>
+        </svg>
+      </a>
+      <div class="brand-text">
+        <strong>منهج أحكام الأحاديث</strong>
+        <span>الجامع الصحيح · مشروع رسوخ</span>
+      </div>
+    </div>
+
+    <div class="top-actions">
+      <div class="search-wrap" role="search">
+        <input id="siteSearch" type="search" placeholder="ابحث في الأحاديث والأحكام…" aria-label="بحث في التطبيق" autocomplete="off">
+        <span class="search-ico" aria-hidden="true">⌕</span>
+        <div class="search-results" id="searchResults" hidden></div>
+      </div>
+      <span class="net-pill" id="netPill" title="حالة الاتصال"><i></i><span>متصل</span></span>
+      <button class="icon-btn" data-share-app aria-label="مشاركة التطبيق" title="مشاركة التطبيق">↗</button>
+      <button class="icon-btn" id="themeBtn" aria-label="تبديل الوضع الليلي" title="الوضع الليلي">☾</button>
+      <button class="install-btn" id="installBtn" data-install title="تنزيل التطبيق">⬇ تنزيل التطبيق</button>
+    </div>
+  </header>
+
+  <div class="drawer-overlay" id="drawerOverlay" aria-hidden="true"></div>
+
+  <div class="layout">
+    <!-- ================= القائمة الجانبية ================= -->
+    <aside class="sidebar" id="sidebar" aria-label="قائمة التنقل الرئيسية">
+      <div class="side-progress">
+        <div class="side-progress-top"><span>تقدّم القراءة</span><strong id="sidePct">٠٪</strong></div>
+        <div class="progress-track"><div class="progress-fill" id="sideBar"></div></div>
+        <small id="sideHint">افتح الأحاديث وتأمّلها لإتمام الرحلة</small>
+      </div>
+
+      <div class="nav-label">الرحلة</div>
+      <button class="nav-item active" data-page="home"><span class="nav-ico">⌂</span><span>الرئيسية</span></button>
+      <button class="nav-item" data-page="map"><span class="nav-ico">◈</span><span>خريطة الكتاب</span></button>
+      <button class="nav-item" data-page="hadiths"><span class="nav-ico">۩</span><span>الأحاديث المنتقاة</span><em id="hadithNavCount">100</em></button>
+      <button class="nav-item" data-page="rulings"><span class="nav-ico">⚖</span><span>الأحكام المستنبطة</span></button>
+      <button class="nav-item" data-page="applications"><span class="nav-ico">✦</span><span>التطبيقات الحياتية</span></button>
+      <button class="nav-item" data-page="mindmap"><span class="nav-ico">✺</span><span>الخرائط الذهنية</span></button>
+
+      <div class="nav-label">أدوات</div>
+      <button class="nav-item" data-page="quiz"><span class="nav-ico">◉</span><span>اختبار الفهم</span></button>
+      <button class="nav-item" data-page="favorites"><span class="nav-ico">♥</span><span>المفضلة</span><em id="favNavCount">0</em></button>
+      <button class="nav-item" data-page="about"><span class="nav-ico">ⓘ</span><span>المنهجية والمصادر</span></button>
+
+      <div class="nav-label">التطبيق</div>
+      <button class="nav-item" data-install><span class="nav-ico">⬇</span><span>تنزيل التطبيق</span></button>
+      <button class="nav-item" data-share-app><span class="nav-ico">↗</span><span>مشاركة التطبيق</span></button>
+
+      <div class="side-note">
+        <strong>مادة تعليمية</strong>
+        قراءة تطبيقية في «الجامع الصحيح» للإمام الربيع بن حبيب، لا تُغني عن الرجوع إلى الكتاب وأهل العلم.
+      </div>
+
+      <div class="side-credit">
+        <span>إخراج</span>
+        <strong>حاج امحمد قاسم بن ح عمر</strong>
+        <small>مشروع رسوخ · مدرسة أبي سالم تجنينت</small>
+      </div>
+    </aside>
+
+    <main class="main" id="main">
+
+      <!-- ================= الرئيسية ================= -->
+      <section class="page active" id="home">
+        <div class="hero">
+          <div class="hero-copy">
+            <span class="hero-tag">✦ قراءة تطبيقية · مشروع رسوخ</span>
+            <h1>من الحديث إلى <span class="gold">الحكم</span>،<br>ومن الحكم إلى <span class="gold">الحياة</span></h1>
+            <p class="hero-sub">رحلة منظّمة في أهم أبواب «الجامع الصحيح» للإمام الربيع بن حبيب؛ نستخرج الحكم، ونلخّص المعنى، ونرسم الخريطة الذهنية، ونحوّل الحديث إلى تطبيقٍ يومي.</p>
+
+            <div class="hero-presenter">
+              <span class="avatar">ق</span>
+              <div><small>إخراج الأستاذ</small><strong>حاج امحمد قاسم بن ح عمر</strong></div>
+            </div>
+
+            <div class="hero-actions">
+              <button class="btn btn-primary" data-go="hadiths">ابدأ القراءة <span aria-hidden="true">←</span></button>
+              <button class="btn btn-ghost" data-go="map">خريطة الكتاب</button>
+            </div>
+            <div class="hero-tools">
+              <button class="btn btn-ghost btn-small" data-install>⬇ تنزيل التطبيق</button>
+              <button class="btn btn-ghost btn-small" data-share-app>↗ مشاركة التطبيق</button>
+            </div>
+            <div class="hero-chips">
+              <span>١٨ باباً</span><span>١٠٠ حديث منتقى</span><span>١٠٠ خريطة ذهنية</span><span>يعمل دون إنترنت</span>
+            </div>
+          </div>
+
+          <div class="hero-art" aria-hidden="true">
+            <svg viewBox="0 0 440 400">
+              <defs>
+                <linearGradient id="heroGold" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0" stop-color="#f4dda4"/><stop offset="1" stop-color="#c69a44"/>
+                </linearGradient>
+                <linearGradient id="heroPaper" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0" stop-color="#fffdf7"/><stop offset="1" stop-color="#ecdfc4"/>
+                </linearGradient>
+              </defs>
+              <circle cx="220" cy="200" r="176" fill="rgba(255,255,255,.055)"/>
+              <circle cx="220" cy="200" r="138" fill="none" stroke="url(#heroGold)" stroke-width="1" opacity=".55"/>
+              <circle cx="220" cy="200" r="112" fill="rgba(255,255,255,.04)"/>
+              <g opacity=".55" stroke="url(#heroGold)" fill="none" stroke-width="1.2">
+                <path d="M220 30v26M220 344v26M50 200h26M364 200h26"/>
+                <path d="M102 82l18 18M320 300l18 18M338 82l-18 18M120 300l-18 18"/>
+              </g>
+              <g transform="translate(220 196)">
+                <path d="M-118-42c0-52 53-92 118-92s118 40 118 92v150H-118z" fill="none" stroke="url(#heroGold)" stroke-width="2.4"/>
+                <path d="M-92-40c0-38 41-68 92-68s92 30 92 68" fill="none" stroke="url(#heroGold)" stroke-width="1.2" opacity=".7"/>
+                <path d="M-118 108h236" stroke="url(#heroGold)" stroke-width="2.4"/>
+                <path d="M-92 108v-130M92 108v-130" stroke="url(#heroGold)" stroke-width="1.4" opacity=".55"/>
+              </g>
+              <g transform="rotate(-4 220 210)">
+                <path d="M108 138c42-18 78-14 112 8 34-22 70-26 112-8v126c-40-17-76-13-112 10-36-23-72-27-112-10z" fill="url(#heroPaper)" stroke="#c69a44" stroke-width="2"/>
+                <path d="M220 146v126" stroke="#c69a44" stroke-width="2"/>
+                <g stroke="#9c8358" stroke-width="3.4" stroke-linecap="round" opacity=".7">
+                  <path d="M132 172h64M132 194h64M132 216h46M244 172h64M244 194h64M244 216h46"/>
+                  <path d="M132 246h56M252 246h56" opacity=".45"/>
+                </g>
+              </g>
+              <g transform="translate(220 62)">
+                <path d="M0-26 7-7 26 0 7 7 0 26-7 7-26 0-7-7z" fill="url(#heroGold)"/>
+                <circle cx="0" cy="0" r="6" fill="#0c4f43"/>
+              </g>
+              <circle cx="88" cy="300" r="5" fill="url(#heroGold)" opacity=".8"/>
+              <circle cx="352" cy="126" r="4" fill="#fff" opacity=".7"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="stat-strip" id="homeStats">
+          <article><strong>١٨</strong><span>باباً رئيسياً</span></article>
+          <article><strong>١٠٠</strong><span>حديث منتقى</span></article>
+          <article><strong>١٠٠</strong><span>خريطة ذهنية</span></article>
+          <article><strong>٩</strong><span>تصنيفات موضوعية</span></article>
+        </div>
+
+        <div class="quick-rules">
+          <article><span class="q-ico">①</span><h3>نقرأ النص</h3><p>نص الحديث كما ورد في الكتاب، مع موضعه من الباب والصفحة والمصدر.</p></article>
+          <article><span class="q-ico">②</span><h3>نستنبط الحكم</h3><p>حكمٌ موجز مستخلص من الحديث، من غير استقلال بتخريج أو حكم صحة.</p></article>
+          <article><span class="q-ico">③</span><h3>نطبّق ونرسم</h3><p>تطبيقات حياتية واضحة، وإضافة فهمية، وخريطة ذهنية تجمع الصورة.</p></article>
+        </div>
+
+        <div class="section-head">
+          <div><span class="kicker">أبواب الكتاب</span><h2>ابدأ من الباب الذي يشغلك</h2><p>كل باب يجمع أحاديثه المنتقاة، وحكمها، وتطبيقها.</p></div>
+          <button class="btn btn-small btn-ghost" data-go="map">عرض الخريطة الكاملة</button>
+        </div>
+        <div class="chapter-grid" id="homeChapters"></div>
+
+        <div class="section-head">
+          <div><span class="kicker">بطاقة اليوم</span><h2>تأمّل حديثاً واحداً</h2></div>
+          <button class="btn btn-small btn-ghost" id="shuffleFeatured">حديث آخر ↻</button>
+        </div>
+        <div id="featuredHadith"></div>
+
+        <div class="notice">
+          <span class="notice-ico">⚠</span>
+          <div>
+            <strong>قبل أن تبدأ</strong>
+            <p>هذا التطبيق قراءة تعليمية منتقاة في «الجامع الصحيح» للإمام الربيع بن حبيب، أُعدّت لفهم منهج الأحكام. أرقام الصفحات تحيل إلى نسخة المصدر المعتمدة، والتصنيف الموضوعي اجتهاد تعليمي لا حكم شرعي مستقل. راجع أهل العلم فيما يشكل عليك.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================= خريطة الكتاب ================= -->
+      <section class="page" id="map">
+        <div class="page-head">
+          <span class="kicker">الخريطة العامة</span>
+          <h2>خريطة الكتاب وأبوابه</h2>
+          <p>تصفّح أهم أبواب «الجامع الصحيح» كما وردت في المصدر، ثم ادخل إلى أحاديث كل باب وحكمه وتطبيقه.</p>
+        </div>
+        <div class="map-overview" id="mapOverview"></div>
+        <div class="section-head">
+          <div><span class="kicker">الأبواب</span><h2>من النية إلى البيان</h2></div>
+          <span class="counter" id="mapCounter"></span>
+        </div>
+        <div class="book-map" id="bookMap"></div>
+        <div class="notice soft">
+          <span class="notice-ico">◈</span>
+          <div><strong>ملاحظة منهجية</strong><p>هذه ليست كل أبواب الكتاب ولا كل أحاديثه، بل اختيارٌ يمثّل الأبواب الكبرى ويخدم غرض التطبيق التعليمي. رتّبنا الأبواب وفق تسلسل الكتاب وأرقام صفحاته.</p></div>
+        </div>
+      </section>
+
+      <!-- ================= الأحاديث ================= -->
+      <section class="page" id="hadiths">
+        <div class="page-head">
+          <span class="kicker">المكتبة المنتقاة</span>
+          <h2>الأحاديث وشروحها</h2>
+          <p>ابحث في النصوص والأحكام، أو رشّح بحسب الباب والتصنيف الموضوعي.</p>
+        </div>
+        <div class="filter-bar">
+          <label class="field search-field">
+            <span class="field-label">بحث</span>
+            <input id="hadithSearch" type="search" placeholder="كلمة في النص أو الحكم أو التطبيق…" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">الباب</span>
+            <select id="chapterFilter"><option value="all">كل الأبواب</option></select>
+          </label>
+          <label class="field">
+            <span class="field-label">التصنيف</span>
+            <select id="typeFilter"><option value="all">كل التصنيفات</option></select>
+          </label>
+          <button class="btn btn-small btn-ghost" id="clearFilters">إعادة الضبط</button>
+        </div>
+        <div class="type-chips" id="typeChips"></div>
+        <div class="list-meta"><span id="hadithCount"></span><span id="hadithFilterNote"></span></div>
+        <div class="hadith-grid" id="hadithList"></div>
+      </section>
+
+      <!-- ================= قارئ الحديث ================= -->
+      <section class="page" id="reader">
+        <div id="readerContent"></div>
+      </section>
+
+      <!-- ================= الأحكام ================= -->
+      <section class="page" id="rulings">
+        <div class="page-head">
+          <span class="kicker">خلاصة الاستنباط</span>
+          <h2>الأحكام المستنبطة</h2>
+          <p>حكمٌ موجز لكل حديث، مجموعةً بحسب الأبواب، مع إمكانية البحث والانتقال إلى السياق.</p>
+        </div>
+        <div class="filter-bar slim">
+          <label class="field search-field">
+            <span class="field-label">بحث في الأحكام</span>
+            <input id="rulingSearch" type="search" placeholder="ابحث في صياغة الحكم…" autocomplete="off">
+          </label>
+          <label class="field">
+            <span class="field-label">الباب</span>
+            <select id="rulingChapterFilter"><option value="all">كل الأبواب</option></select>
+          </label>
+        </div>
+        <div class="ruling-list" id="rulingList"></div>
+      </section>
+
+      <!-- ================= التطبيقات ================= -->
+      <section class="page" id="applications">
+        <div class="page-head">
+          <span class="kicker">من الفهم إلى العمل</span>
+          <h2>التطبيقات الحياتية</h2>
+          <p>كل حديث محوّل إلى خطوات عملية قابلة للتنفيذ في البيت والعمل والعبادة.</p>
+        </div>
+        <div class="app-toolbar">
+          <div class="type-chips" id="appTypeChips"></div>
+          <span class="counter" id="appCounter"></span>
+        </div>
+        <div class="application-grid" id="applicationList"></div>
+      </section>
+
+      <!-- ================= الخريطة الذهنية ================= -->
+      <section class="page" id="mindmap">
+        <div class="page-head">
+          <span class="kicker">الصورة الكاملة</span>
+          <h2>الخرائط الذهنية للأحاديث</h2>
+          <p>اختر حديثاً لترى مركزه وفروعه: المعنى، والحكم، والأثر، والتطبيق. يمكنك تكبير الخريطة وتصغيرها.</p>
+        </div>
+        <div class="mindmap-picker">
+          <label class="field">
+            <span class="field-label">اختر الحديث</span>
+            <select id="mapHadithSelect"></select>
+          </label>
+          <div class="mindmap-quick" id="mapQuickNav"></div>
+        </div>
+        <div id="mindmapContent"></div>
+      </section>
+
+      <!-- ================= الاختبار ================= -->
+      <section class="page" id="quiz">
+        <div class="page-head">
+          <span class="kicker">اختبر فهمك</span>
+          <h2>اختبار منهج الأحكام</h2>
+          <p>عشرة أسئلة تتجدد من بيانات الأحاديث: نسب الحديث إلى بابه، واستنباط حكمه، واختيار تطبيقه المناسب.</p>
+        </div>
+        <div id="quizContent"></div>
+      </section>
+
+      <!-- ================= المفضلة ================= -->
+      <section class="page" id="favorites">
+        <div class="page-head">
+          <span class="kicker">مكتبتك الخاصة</span>
+          <h2>الأحاديث المفضلة</h2>
+          <p>احفظ الأحاديث التي تريد العودة إليها، وستبقى في جهازك دون إنترنت.</p>
+        </div>
+        <div id="favoritesContent"></div>
+      </section>
+
+      <!-- ================= المنهجية ================= -->
+      <section class="page" id="about">
+        <div class="page-head">
+          <span class="kicker">التعريف والمنهج</span>
+          <h2>عن المشروع والمصدر</h2>
+          <p>من نحن، وكيف انتقينا المادة، وكيف نتعامل مع النص والحكم والتطبيق.</p>
+        </div>
+        <div class="about-grid">
+          <article class="card about-book">
+            <span class="kicker">الكتاب المعتمد</span>
+            <h3>الجامع الصحيح</h3>
+            <p class="about-sub">مسند الإمام الربيع بن حبيب الفراهيدي</p>
+            <dl class="meta-list">
+              <div><dt>الإخراج</dt><dd>الأستاذ حاج امحمد قاسم بن ح عمر</dd></div>
+              <div><dt>المشروع</dt><dd>مشروع رسوخ</dd></div>
+              <div><dt>المدرسة</dt><dd>مدرسة أبي سالم للتعليم المستمر — تجنينت</dd></div>
+              <div><dt>نسخة المصدر</dt><dd>٢٠٨ صفحات مصوّرة</dd></div>
+            </dl>
+            <a class="btn btn-primary" href="https://dn760105.eu.archive.org/0/items/msnd_alemam_alrbyu/msnd_alemam_alrbyu.pdf" target="_blank" rel="noopener">فتح نسخة المصدر ↗</a>
+          </article>
+
+          <article class="card about-method">
+            <span class="kicker">المنهجية</span>
+            <h3>كيف بُني هذا التطبيق؟</h3>
+            <ol class="method-list">
+              <li><strong>الانتقاء:</strong> اختيار أحاديث تمثّل أهم أبواب الكتاب، من النية إلى البيان، مع ذكر الصفحة.</li>
+              <li><strong>النص:</strong> نقل نص الحديث من نسخة المصدر مع ضبط يسير وعلامات ترقيم، دون إعادة تخريج مستقلة.</li>
+              <li><strong>الحكم:</strong> صياغة الحكم المستنبط من الحديث بعبارة موجزة، مع التفريق بين الحكم والتطبيق.</li>
+              <li><strong>الملخص:</strong> خلاصة تجمع معنى الحديث في جملة أو جملتين.</li>
+              <li><strong>التطبيق:</strong> خطوات حياتية عملية مستفادة من الحديث، لا فتاوى تفصيلية.</li>
+              <li><strong>الخريطة:</strong> تنظيم بصري لمركز الحديث وفروعه الأربعة: المعنى، الحكم، الأثر، التطبيق.</li>
+            </ol>
+          </article>
+
+          <article class="card about-scope">
+            <span class="kicker">حدود الاستخدام</span>
+            <h3>ما هذا التطبيق؟ وما ليس؟</h3>
+            <div class="scope-cols">
+              <div>
+                <h4>هو</h4>
+                <ul>
+                  <li>مدخل تعليمي لفهم منهج استنباط الأحكام من الحديث.</li>
+                  <li>دليل عملي للتطبيق اليومي بخطوات واضحة.</li>
+                  <li>خريطة ذهنية تساعد على الحفظ والمراجعة.</li>
+                </ul>
+              </div>
+              <div>
+                <h4>ليس</h4>
+                <ul>
+                  <li>بديلاً عن «الجامع الصحيح» أو شروحه.</li>
+                  <li>فتوى في النوازل والأحوال الشخصية.</li>
+                  <li>حكماً مستقلاً على صحة الأحاديث أو تخريجها.</li>
+                </ul>
+              </div>
+            </div>
+          </article>
+
+          <article class="card about-credits">
+            <span class="kicker">شكر وتقدير</span>
+            <h3>مشروع رسوخ</h3>
+            <p>نسأل الله أن ينفع بهذه المادة، وأن يجعلها خالصة لوجهه الكريم، وأن يرحم الإمام الربيع بن حبيب ومن سار على منهجه، وأن يبارك في جهود الأستاذ المخرج والمدرسة والمشروع.</p>
+            <div class="credit-stamp">
+              <span>مشروع رسوخ</span>
+              <strong>مدرسة أبي سالم للتعليم المستمر</strong>
+              <small>تجنينت</small>
+            </div>
+          </article>
+        </div>
+        <div class="notice">
+          <span class="notice-ico">⚠</span>
+          <div><strong>تنبيه</strong><p>المادة التعليمية لا تُغني عن سؤال أهل العلم، خاصة في المسائل التي تتعلق بالأحوال الشخصية أو المالية. والله أعلم.</p></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ================= شريط التنقل السفلي (جوال) ================= -->
+  <nav class="bottom-nav" aria-label="تنقل سريع">
+    <button data-page="home" class="active"><span>⌂</span><small>الرئيسية</small></button>
+    <button data-page="map"><span>◈</span><small>الخريطة</small></button>
+    <button data-page="hadiths"><span>۩</span><small>الأحاديث</small></button>
+    <button data-page="mindmap"><span>✺</span><small>الذهنية</small></button>
+    <button data-page="favorites"><span>♥</span><small>المفضلة</small></button>
+  </nav>
+
+  <noscript>
+    <div class="noscript">يحتاج هذا التطبيق إلى JavaScript لعرض الأحاديث والخرائط الذهنية والاختبار.</div>
+  </noscript>
+
+  <!-- ================= نافذة تعليمات التنزيل ================= -->
+  <div class="modal" id="installHelp" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="installHelpTitle">
+      <button class="modal-x" data-close-install aria-label="إغلاق">✕</button>
+      <span class="modal-kicker">تطبيق ويب تقدمي</span>
+      <h3 id="installHelpTitle">تنزيل التطبيق على جهازك</h3>
+      <p id="installHelpIntro">ثبّت التطبيق على شاشتك الرئيسية ليعمل دون إنترنت ويُفتح كتطبيق مستقل.</p>
+      <ol id="installHelpSteps">
+        <li>افتح قائمة المتصفح (⋮ أو ⋯).</li>
+        <li>اختر «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».</li>
+        <li>أكّد التثبيت، ثم افتح التطبيق من أيقونته.</li>
+      </ol>
+      <div class="modal-actions">
+        <button class="btn btn-primary" data-close-install>حسناً</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/data.js?v=1.0.9"></script>
+  <script src="js/app.js?v=1.0.9"></script>
+</body>
+</html>

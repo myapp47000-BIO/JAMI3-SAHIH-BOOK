@@ -1,0 +1,43 @@
+{
+  "name": "منهج أحكام الأحاديث — الجامع الصحيح",
+  "short_name": "أحكام الأحاديث",
+  "description": "قراءة تطبيقية تفاعلية في الجامع الصحيح للإمام الربيع بن حبيب: أهم الأبواب، تصنيف الأحاديث، الأحكام المستنبطة، الملخصات، التطبيقات الحياتية، والخرائط الذهنية. مشروع رسوخ — مدرسة أبي سالم تجنينت.",
+  "lang": "ar",
+  "dir": "rtl",
+  "id": "./",
+  "start_url": "./index.html#/home",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f6f1e5",
+  "theme_color": "#0c4f43",
+  "categories": ["education", "reference", "books"],
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icons/icon-maskable-192.png", "sizes": "192x192", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
+    { "src": "icons/favicon-32.png", "sizes": "32x32", "type": "image/png", "purpose": "any" }
+  ],
+  "shortcuts": [
+    {
+      "name": "الأحاديث المنتقاة",
+      "short_name": "الأحاديث",
+      "url": "./index.html#/hadiths",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "الخريطة الذهنية",
+      "short_name": "الخريطة",
+      "url": "./index.html#/mindmap",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    },
+    {
+      "name": "اختبار الفهم",
+      "short_name": "الاختبار",
+      "url": "./index.html#/quiz",
+      "icons": [{ "src": "icons/icon-192.png", "sizes": "192x192" }]
+    }
+  ]
+}
