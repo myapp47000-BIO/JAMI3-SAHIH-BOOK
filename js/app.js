@@ -1052,7 +1052,7 @@ function renderQuizLanding(wrap) {
     <div class="quiz-start quiz-landing">
       <span class="big-mark" aria-hidden="true">✺</span>
       <h3>اختبار الفهم لكل حديث</h3>
-      <p>مئة اختبار فهم مدمجة داخل بطاقة كل حديث في قسمه: اضغط «اختبر فهمك» فتظهر أربعة أسئلة في المعنى والحكم والتطبيق والباب، مع تفسير فوري بعد كل إجابة. موزّعة على الأبواب التسعة عشر، أو جرّب الاختبار الشامل العشوائي.</p>
+      <p>مئة اختبار فهم مدمجة داخل بطاقة كل حديث في قسمه: اختر باباً من الفهرس، ثم اضغط «اختبر فهمك» فتظهر أربعة أسئلة في المعنى والحكم والتطبيق والباب، مع تفسير فوري بعد كل إجابة. أو جرّب الاختبار الشامل العشوائي.</p>
       <div class="quiz-stats">
         <div><strong>${arNum(HADITHS.length)}</strong><span>اختبار فهم</span></div>
         <div><strong>${arNum(QUIZ_PER_HADITH)}</strong><span>أسئلة لكل اختبار</span></div>
@@ -1068,6 +1068,11 @@ function renderQuizLanding(wrap) {
         <button class="btn btn-ghost btn-small" data-go="hadiths">تصفّح الأحاديث</button>
       </div>
     </div>
+    <div class="quiz-index-head">
+      <h3>فهرس الأبواب التسعة عشر</h3>
+      <span>اختر باباً لعرض اختبارات أحاديثه</span>
+    </div>
+    <div class="quiz-index" id="quizChapterIndex"></div>
     <div class="filter-bar slim quiz-filter">
       <label class="field search-field">
         <span class="field-label">بحث في الاختبارات</span>
@@ -1085,7 +1090,71 @@ function renderQuizLanding(wrap) {
     </div>
     <div class="list-meta"><span id="quizCount"></span><span id="quizFilterNote"></span></div>
     <div class="quiz-groups" id="quizList"></div>`;
+  renderQuizIndex();
   renderQuizList();
+}
+function quizIndexHTML() {
+  const active = state.quizFilters.chapter;
+  const total = HADITHS.length;
+  const doneAll = HADITHS.filter(h => typeof state.store.quizScores[h.id] === 'number').length;
+  const allPct = total ? Math.round((doneAll / total) * 100) : 0;
+  const allTile = `
+    <button type="button" class="quiz-index-tile all ${active === 'all' ? 'active' : ''}" data-quiz-index="all" aria-pressed="${active === 'all'}">
+      <span class="quiz-index-ico" aria-hidden="true">۞</span>
+      <span class="quiz-index-body">
+        <strong>كل الأبواب</strong>
+        <small>${quizCount(total)} · ${arNum(doneAll)}/${arNum(total)}</small>
+      </span>
+      <span class="quiz-index-bar" aria-hidden="true"><i style="width:${allPct}%"></i></span>
+    </button>`;
+  const tiles = CHAPTERS.map(ch => {
+    const items = HADITHS_BY_CHAPTER[ch.id] || [];
+    const done = items.filter(h => typeof state.store.quizScores[h.id] === 'number').length;
+    const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+    const isActive = active === ch.id;
+    return `
+      <button type="button" class="quiz-index-tile ${isActive ? 'active' : ''}" data-quiz-index="${ch.id}" aria-pressed="${isActive}"
+        aria-label="باب ${esc(ch.name)}: ${arNum(done)} من ${arNum(items.length)}">
+        <span class="quiz-index-ico" aria-hidden="true">${esc(ch.icon || '۩')}</span>
+        <span class="quiz-index-body">
+          <strong>${esc(ch.name)}</strong>
+          <small>ص ${arNum(ch.page)} · ${quizCount(items.length)} · ${arNum(done)}/${arNum(items.length)}</small>
+        </span>
+        <span class="quiz-index-bar" aria-hidden="true"><i style="width:${pct}%"></i></span>
+      </button>`;
+  }).join('');
+  return allTile + tiles;
+}
+function renderQuizIndex() {
+  const wrap = $('#quizChapterIndex');
+  if (wrap) wrap.innerHTML = quizIndexHTML();
+}
+function updateQuizIndexTile(id) {
+  const tile = document.querySelector('[data-quiz-index="' + id + '"]');
+  if (!tile) return;
+  const isAll = id === 'all';
+  const items = isAll ? HADITHS : (HADITHS_BY_CHAPTER[id] || []);
+  const done = items.filter(h => typeof state.store.quizScores[h.id] === 'number').length;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+  const small = tile.querySelector('small');
+  if (small) {
+    small.textContent = isAll
+      ? quizCount(items.length) + ' · ' + arNum(done) + '/' + arNum(items.length)
+      : 'ص ' + arNum(chapterOf({ chapterId: id, page: 0 }).page) + ' · ' + quizCount(items.length) + ' · ' + arNum(done) + '/' + arNum(items.length);
+  }
+  const bar = tile.querySelector('.quiz-index-bar i');
+  if (bar) bar.style.width = pct + '%';
+}
+function selectQuizChapter(id) {
+  if (id !== 'all' && !CHAPTER_BY_ID[id]) return;
+  state.quizFilters.chapter = id;
+  state.openQuiz = null;
+  const sel = $('#quizChapterFilter');
+  if (sel) sel.value = id;
+  renderQuizList();
+  renderQuizIndex();
+  const target = id === 'all' ? $('#quizList') : document.querySelector('[data-quiz-group="' + id + '"]');
+  if (target) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 function renderQuizList() {
   const wrap = $('#quizList');
@@ -1256,18 +1325,20 @@ function updateQuizLandingProgress() {
   if (label) label.textContent = 'أكملت ' + arNum(done) + ' من ' + arNum(total) + ' اختباراً (' + arNum(pct) + '٪)';
 }
 function updateQuizGroupProgress(chapterId) {
-  const group = document.querySelector('[data-quiz-group="' + chapterId + '"]');
-  if (!group) return;
   const items = HADITHS.filter(h => h.chapterId === chapterId);
   const done = items.filter(h => typeof state.store.quizScores[h.id] === 'number').length;
   const pct = items.length ? Math.round((done / items.length) * 100) : 0;
-  const prog = group.querySelector('[data-quiz-group-progress]');
-  if (!prog) return;
-  prog.setAttribute('aria-valuenow', done);
-  const label = prog.querySelector('span');
-  if (label) label.textContent = arNum(done) + '/' + arNum(items.length);
-  const bar = prog.querySelector('.quiz-progress div');
-  if (bar) bar.style.width = pct + '%';
+  const group = document.querySelector('[data-quiz-group="' + chapterId + '"]');
+  const prog = group ? group.querySelector('[data-quiz-group-progress]') : null;
+  if (prog) {
+    prog.setAttribute('aria-valuenow', done);
+    const label = prog.querySelector('span');
+    if (label) label.textContent = arNum(done) + '/' + arNum(items.length);
+    const bar = prog.querySelector('.quiz-progress div');
+    if (bar) bar.style.width = pct + '%';
+  }
+  updateQuizIndexTile(chapterId);
+  updateQuizIndexTile('all');
 }
 function toggleInlineQuiz(id) {
   if (!HADITH_BY_ID[id]) return;
@@ -1765,6 +1836,8 @@ function bindEvents() {
     if (hadith) { openHadith(hadith.dataset.hadith); return; }
     const quizStart = e.target.closest('[data-quiz-start]');
     if (quizStart) { restartQuiz(); return; }
+    const quizIndexBtn = e.target.closest('[data-quiz-index]');
+    if (quizIndexBtn) { selectQuizChapter(quizIndexBtn.dataset.quizIndex); return; }
     const quizToggle = e.target.closest('[data-quiz-toggle]');
     if (quizToggle) { toggleInlineQuiz(quizToggle.dataset.quizToggle); return; }
     const iqOption = e.target.closest('[data-iq-option]');
@@ -1784,6 +1857,7 @@ function bindEvents() {
     const quizClear = e.target.closest('#quizClearFilters');
     if (quizClear) {
       state.quizFilters = { q: '', chapter: 'all', status: 'all' };
+      state.openQuiz = null;
       renderQuizPage();
       return;
     }
@@ -1839,7 +1913,9 @@ function bindEvents() {
     const chapterFilter = e.target.closest('#quizChapterFilter');
     if (chapterFilter) {
       state.quizFilters.chapter = chapterFilter.value;
+      state.openQuiz = null;
       renderQuizList();
+      renderQuizIndex();
       return;
     }
     const statusFilter = e.target.closest('#quizStatusFilter');
