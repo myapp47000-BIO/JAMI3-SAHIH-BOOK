@@ -75,4 +75,4 @@ source.pdf          نسخة المصدر المصوّرة
 - **٢٢/٢٢** اختباراً للوظائف الأساسية والعمل دون إنترنت وPWA.
 - **٦٥/٦٦** اختباراً شاملاً؛ والاختبار الوحيد غير الناجح هو رسالة متصفح معروفة (`Permissions policy violation: unload`) لا تصدر من التطبيق.
 - التحقق من سلامة البيانات: ١٠٠ حديث، ١٩ باباً، ٩ تصنيفات، ٣٠٠ تطبيق، ٤٠٠ فرع ذهني، دون أخطاء
- ![Image Alt]( https://github.com/myapp47000-BIO/JAMI3-SAHIH-BOOK/blob/154da8eed58e166b950f792d356cf8e0c865897c/icon%20app_Image_22k1cq22k1cq22k.jpeg
+ ![Image Alt]( https://github.com/myapp47000-BIO/JAMI3-SAHIH-BOOK/blob/9790c218b6182fb63ad426160c1d2d97e6252d4f/icon%20app_Image_22k1cq22k1cq22k1.jpeg)
