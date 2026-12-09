@@ -1,0 +1,11 @@
+# ملفات المعالجة والصور المصدرية — لا حاجة لنشرها مع التطبيق
+ocr/
+ocr_all/
+ocr_win/
+pages/
+*.bak
+__pycache__/
+
+# ملفات النظام
+Thumbs.db
+.DS_Store

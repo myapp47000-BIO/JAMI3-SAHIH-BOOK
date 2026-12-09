@@ -1,15 +1,15 @@
 ﻿/* eslint-env serviceworker */
 'use strict';
 
-const VERSION = '1.0.9';
+const VERSION = '1.1.5';
 const CACHE_NAME = 'jami-sahih-v' + VERSION;
 const FONT_CACHE = 'jami-sahih-fonts-v1';
 const SHELL = [
   './',
   './index.html',
-  './css/style.css?v=1.0.9',
-  './js/data.js?v=1.0.9',
-  './js/app.js?v=1.0.9',
+  './css/style.css?v=1.1.5',
+  './js/data.js?v=1.1.5',
+  './js/app.js?v=1.1.5',
   './manifest.json',
   './icons/favicon-32.png',
   './icons/icon-180.png',
@@ -22,7 +22,10 @@ const SHELL = [
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(SHELL))
+      // تجاهل ذاكرة المتصفح المؤقتة عند بناء نسخة التثبيت
+      .then((cache) => cache.addAll(
+        SHELL.map((url) => new Request(url, { cache: 'reload' }))
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -67,11 +70,16 @@ self.addEventListener('fetch', (event) => {
   // التنقل: الشبكة أولاً ثم النسخة المخزنة
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request)
+      // تجاوز ذاكرة المتصفح المؤقتة لضمان وصول أحدث نسخة من الصفحة
+      fetch(request, { cache: 'no-store' })
         .then((response) => {
-          const copy = response.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
-          return response;
+          // لا تخزّن صفحات الخطأ (5xx) مكان واجهة التطبيق
+          if (response && response.ok) {
+            const copy = response.clone();
+            caches.open(CACHE_NAME).then((cache) => cache.put('./index.html', copy));
+            return response;
+          }
+          return caches.match('./index.html').then((cached) => cached || response);
         })
         .catch(() => caches.match('./index.html'))
     );
