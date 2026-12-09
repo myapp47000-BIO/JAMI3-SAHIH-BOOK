@@ -49,6 +49,14 @@ function appCount(n) {
   return n === 1 ? 'تطبيق واحد' : n === 2 ? 'تطبيقان'
     : n >= 3 && n <= 10 ? arNum(n) + ' تطبيقات' : arNum(n) + ' تطبيقاً';
 }
+function quizCount(n) {
+  return n === 1 ? 'اختبار واحد' : n === 2 ? 'اختبارين'
+    : n >= 3 && n <= 10 ? arNum(n) + ' اختبارات' : arNum(n) + ' اختباراً';
+}
+function chapterCount(n) {
+  return n === 1 ? 'باب واحد' : n === 2 ? 'بابين'
+    : n >= 3 && n <= 10 ? arNum(n) + ' أبواب' : arNum(n) + ' باباً';
+}
 
 /* ---------- الحالة ---------- */
 const STORE_KEY = 'jami-sahih-progress-v1';
@@ -1042,11 +1050,11 @@ function renderQuizLanding(wrap) {
     <div class="quiz-start quiz-landing">
       <span class="big-mark" aria-hidden="true">✺</span>
       <h3>اختبار الفهم لكل حديث</h3>
-      <p>مئة اختبار فهم مستقل، لكل حديث اختباره الخاص: أربعة أسئلة في المعنى والحكم والتطبيق والباب، مع تفسير بعد كل إجابة. اختر حديثاً من القائمة، أو جرّب الاختبار الشامل العشوائي.</p>
+      <p>مئة اختبار فهم مستقل، لكل حديث اختباره الخاص: أربعة أسئلة في المعنى والحكم والتطبيق والباب، مع تفسير بعد كل إجابة. موزّعة على الأبواب التسعة عشر، اختر باباً ثم حديثاً، أو جرّب الاختبار الشامل العشوائي.</p>
       <div class="quiz-stats">
         <div><strong>${arNum(HADITHS.length)}</strong><span>اختبار فهم</span></div>
         <div><strong>${arNum(QUIZ_PER_HADITH)}</strong><span>أسئلة لكل اختبار</span></div>
-        <div><strong>${arNum(done)}</strong><span>أكملتها</span></div>
+        <div><strong>${arNum(CHAPTERS.length)}</strong><span>باباً</span></div>
         <div><strong>${arNum(state.store.quizBest)}/${arNum(10)}</strong><span>أفضل شامل</span></div>
       </div>
       <div class="quiz-progress quiz-overall" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="تقدمك في اختبارات الأحاديث">
@@ -1074,7 +1082,7 @@ function renderQuizLanding(wrap) {
       <button class="btn btn-small btn-ghost" id="quizClearFilters">إعادة الضبط</button>
     </div>
     <div class="list-meta"><span id="quizCount"></span><span id="quizFilterNote"></span></div>
-    <div class="hadith-grid" id="quizList"></div>`;
+    <div class="quiz-groups" id="quizList"></div>`;
   renderQuizList();
 }
 function renderQuizList() {
@@ -1093,9 +1101,14 @@ function renderQuizList() {
     const hay = normAr([h.title, h.text, h.summary, h.ruling, chapterOf(h).name, typeOf(h).name].join(' '));
     return hay.indexOf(q) !== -1;
   });
+  const groups = CHAPTERS
+    .map(ch => ({ ch, items: list.filter(h => h.chapterId === ch.id) }))
+    .filter(g => g.items.length);
   const count = $('#quizCount');
   const note = $('#quizFilterNote');
-  if (count) count.textContent = 'عرض ' + arNum(list.length) + ' من ' + arNum(HADITHS.length) + ' اختباراً';
+  if (count) {
+    count.textContent = 'عرض ' + quizCount(list.length) + ' في ' + chapterCount(groups.length);
+  }
   if (note) {
     const bits = [];
     if (state.quizFilters.q) bits.push('بحث: «' + state.quizFilters.q + '»');
@@ -1103,9 +1116,30 @@ function renderQuizList() {
     if (st !== 'all') bits.push('الحالة: ' + ({ new: 'لم يُختبر', done: 'مُختبر', perfect: 'كامل ٤/٤' }[st] || ''));
     note.textContent = bits.join(' · ');
   }
-  wrap.innerHTML = list.length
-    ? list.map(quizCardHTML).join('')
+  wrap.innerHTML = groups.length
+    ? groups.map(quizGroupHTML).join('')
     : '<div class="no-results">لا توجد اختبارات تطابق هذا البحث. جرّب كلمة أخرى أو أعد ضبط المرشّحات.</div>';
+}
+function quizGroupHTML(g) {
+  const ch = g.ch;
+  const items = g.items;
+  const done = items.filter(h => typeof state.store.quizScores[h.id] === 'number').length;
+  const pct = items.length ? Math.round((done / items.length) * 100) : 0;
+  return `
+    <section class="quiz-group" aria-labelledby="qg-${ch.id}">
+      <header class="quiz-group-head">
+        <span class="quiz-group-icon" aria-hidden="true">${esc(ch.icon || '۩')}</span>
+        <div class="quiz-group-title">
+          <h3 id="qg-${ch.id}">${esc(ch.name)}</h3>
+          <span>ص ${arNum(ch.page)} · ${hadithCount(items.length)}</span>
+        </div>
+        <div class="quiz-group-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${items.length}" aria-valuenow="${done}" aria-label="تقدم اختبارات ${esc(ch.name)}">
+          <span>${arNum(done)}/${arNum(items.length)}</span>
+          <div class="quiz-progress"><div style="width:${pct}%"></div></div>
+        </div>
+      </header>
+      <div class="hadith-grid">${items.map(quizCardHTML).join('')}</div>
+    </section>`;
 }
 function quizCardHTML(h) {
   const score = state.store.quizScores[h.id];
