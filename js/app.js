@@ -74,18 +74,27 @@ const TABS = [
 ];
 
 function defaultStore() {
-  return { read: [], favorites: [], notes: {}, quizBest: 0, theme: null };
+  return { read: [], favorites: [], notes: {}, quizBest: 0, quizScores: {}, theme: null };
 }
 function loadStore() {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return defaultStore();
     const parsed = JSON.parse(raw);
+    const quizScores = {};
+    if (parsed.quizScores && typeof parsed.quizScores === 'object') {
+      Object.keys(parsed.quizScores).forEach(id => {
+        if (!HADITH_BY_ID[id]) return;
+        const n = Number(parsed.quizScores[id]);
+        if (Number.isFinite(n)) quizScores[id] = Math.max(0, Math.min(QUIZ_PER_HADITH, Math.round(n)));
+      });
+    }
     return {
       read: Array.isArray(parsed.read) ? parsed.read.filter(id => HADITH_BY_ID[id]) : [],
       favorites: Array.isArray(parsed.favorites) ? parsed.favorites.filter(id => HADITH_BY_ID[id]) : [],
       notes: parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {},
       quizBest: Number(parsed.quizBest) || 0,
+      quizScores: quizScores,
       theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : null
     };
   } catch (err) {
@@ -105,6 +114,7 @@ const state = {
   rulingFilters: { q: '', chapter: 'all' },
   appType: 'all',
   quiz: null,
+  quizFilters: { q: '', chapter: 'all', status: 'all' },
   featuredId: 'h01'
 };
 
@@ -779,64 +789,115 @@ function renderApplicationsPage() {
 }
 
 /* ---------- الاختبار ---------- */
-function quizOptionSet(correct, pool, count) {
+const QUIZ_KINDS = ['summary', 'ruling', 'apply', 'chapter'];
+const QUIZ_PER_HADITH = QUIZ_KINDS.length;
+
+/* مولّد عشوائي ثابت البذرة: يعطي الاختبار نفسه في كل مرة */
+function seededRandom(seed) {
+  let s = (seed >>> 0) || 1;
+  return function () {
+    s ^= s << 13; s >>>= 0;
+    s ^= s >> 17;
+    s ^= s << 5; s >>>= 0;
+    return s / 4294967296;
+  };
+}
+function shuffleWith(arr, rnd) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    const t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+function quizOptions(correct, pool, seed) {
+  const rnd = seededRandom(seed);
   const opts = [correct];
   const seen = new Set([normAr(correct)]);
   let guard = 0;
-  while (opts.length < count && guard < 100) {
+  while (opts.length < 4 && guard < 400) {
     guard++;
-    const v = pickRandom(pool);
-    if (uniquePush(seen, normAr(v))) opts.push(v);
+    const v = pool[Math.floor(rnd() * pool.length)];
+    if (v && uniquePush(seen, normAr(v))) opts.push(v);
   }
-  return shuffle(opts);
+  return shuffleWith(opts, rnd);
 }
-function makeQuizQuestion(h, kind) {
+/* أحاديث قريبة موضوعياً لصناعة بدائل معقولة، مع استبعاد أحاديث الباب نفسه
+   حتى لا تكون البدائل صحيحة أو شديدة الشبه بالجواب */
+function quizDistractors(h) {
+  const sameType = HADITHS.filter(x => x.id !== h.id && x.type === h.type && x.chapterId !== h.chapterId);
+  if (sameType.length >= 4) return sameType;
+  const otherChapters = HADITHS.filter(x => x.id !== h.id && x.chapterId !== h.chapterId);
+  return otherChapters.length >= 4 ? otherChapters : HADITHS.filter(x => x.id !== h.id);
+}
+function makeQuizQuestion(h, kind, seedBase) {
+  const seed = (((seedBase || h.no) * 97 + QUIZ_KINDS.indexOf(kind) * 31 + 7) >>> 0);
+  const distract = quizDistractors(h);
   if (kind === 'chapter') {
     const correct = chapterOf(h).name;
-    const pool = CHAPTERS.map(c => c.name).filter(n => n !== correct);
+    const pool = CHAPTERS.map(c => c.name).filter(n => normAr(n) !== normAr(correct));
     return {
       kind: 'chapter',
       hadithId: h.id,
       prompt: 'إلى أي باب من أبواب الكتاب ينتسب هذا الحديث؟',
       context: h.text,
-      options: quizOptionSet(correct, pool, 4),
+      options: quizOptions(correct, pool, seed),
       answer: correct,
-      explanation: 'ورد الحديث في «' + correct + '» ضمن هذا التطبيق، ص ' + arNum(h.page) + '.'
+      explanation: 'ورد الحديث في «' + correct + '» ضمن هذا التطبيق، ص ' + arNum(h.page) + '.',
+      selected: null
+    };
+  }
+  if (kind === 'summary') {
+    const correct = h.summary;
+    return {
+      kind: 'summary',
+      hadithId: h.id,
+      prompt: 'أي العبارات الآتية تُلخّص معنى هذا الحديث؟',
+      context: h.text,
+      options: quizOptions(correct, distract.map(x => x.summary), seed),
+      answer: correct,
+      explanation: 'الملخص: ' + correct,
+      selected: null
     };
   }
   if (kind === 'ruling') {
     const correct = h.ruling;
-    const pool = HADITHS.filter(x => x.id !== h.id).map(x => x.ruling);
     return {
       kind: 'ruling',
       hadithId: h.id,
       prompt: 'أي العبارات الآتية تمثل الحكم المستنبط من هذا الحديث؟',
-      context: '«' + h.title + '» — ' + h.text,
-      options: quizOptionSet(correct, pool, 4),
+      context: h.text,
+      options: quizOptions(correct, distract.map(x => x.ruling), seed),
       answer: correct,
-      explanation: 'الحكم المستنبط: ' + correct
+      explanation: 'الحكم المستنبط: ' + correct,
+      selected: null
     };
   }
-  const correct = pickRandom(h.applications || ['تدبر الحديث والعمل به']);
+  const apps = (h.applications && h.applications.length) ? h.applications : ['تدبر الحديث والعمل به'];
+  const correct = apps[(seedBase || h.no) % apps.length];
   const pool = [];
-  HADITHS.forEach(x => {
-    if (x.id !== h.id) (x.applications || []).forEach(a => pool.push(a));
-  });
+  distract.forEach(x => (x.applications || []).forEach(a => pool.push(a)));
   return {
     kind: 'apply',
     hadithId: h.id,
-    prompt: 'أي هذه التطبيقات أنسب لحديث «' + h.title + '»؟',
+    prompt: 'أي هذه التطبيقات أنسب للعمل بهذا الحديث؟',
     context: h.text,
-    options: quizOptionSet(correct, pool, 4),
+    options: quizOptions(correct, pool, seed),
     answer: correct,
-    explanation: 'من تطبيقات الحديث: ' + correct
+    explanation: 'من تطبيقات الحديث: ' + apps.join('؛ ') + '.',
+    selected: null
   };
 }
-function startQuiz() {
-  const picks = shuffle(HADITHS).slice(0, 10);
-  const kinds = ['chapter', 'ruling', 'apply'];
+function buildHadithQuiz(h) {
+  return QUIZ_KINDS.map(kind => makeQuizQuestion(h, kind, h.no));
+}
+function startHadithQuiz(id) {
+  const h = HADITH_BY_ID[id];
+  if (!h) return;
   state.quiz = {
-    questions: picks.map((h, i) => makeQuizQuestion(h, kinds[i % kinds.length])),
+    hadithId: id,
+    random: false,
+    questions: buildHadithQuiz(h),
     index: 0,
     score: 0,
     answered: false,
@@ -844,55 +905,104 @@ function startQuiz() {
     finished: false
   };
   renderQuizPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function startRandomQuiz() {
+  const picks = shuffle(HADITHS).slice(0, 10);
+  state.quiz = {
+    hadithId: null,
+    random: true,
+    questions: picks.map((h, i) => makeQuizQuestion(h, QUIZ_KINDS[i % QUIZ_KINDS.length], h.no)),
+    index: 0,
+    score: 0,
+    answered: false,
+    selected: null,
+    finished: false
+  };
+  renderQuizPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+function restartQuiz() {
+  if (state.quiz && state.quiz.hadithId) startHadithQuiz(state.quiz.hadithId);
+  else startRandomQuiz();
+}
+function closeQuiz() {
+  state.quiz = null;
+  renderQuizPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function renderQuizPage() {
   const wrap = $('#quizContent');
   if (!wrap) return;
-  if (!state.quiz) {
-    wrap.innerHTML = `
-      <div class="quiz-start">
-        <span class="big-mark" aria-hidden="true">✺</span>
-        <h3>جاهز لاختبار الفهم؟</h3>
-        <p>عشرة أسئلة متجددة من أحاديث التطبيق: نسبت الحديث إلى بابه، واستنباط حكمه، واختيار تطبيقه. لا تحتاج إلى حفظ الأرقام، بل إلى فهم المنهج.</p>
-        <div class="quiz-stats">
-          <div><strong>${arNum(10)}</strong><span>أسئلة</span></div>
-          <div><strong>${arNum(HADITHS.length)}</strong><span>حديثاً في البنك</span></div>
-          <div><strong>${arNum(state.store.quizBest)}/${arNum(10)}</strong><span>أفضل نتيجة</span></div>
-        </div>
-        <button class="btn btn-primary" data-quiz-start="1">ابدأ الاختبار ←</button>
-      </div>`;
-    return;
-  }
-  if (state.quiz.finished) {
-    const score = state.quiz.score;
-    const pct = Math.round((score / state.quiz.questions.length) * 100);
+  if (!state.quiz) { renderQuizLanding(wrap); return; }
+
+  const quiz = state.quiz;
+  const h = quiz.hadithId ? HADITH_BY_ID[quiz.hadithId] : null;
+  const total = quiz.questions.length;
+  const runHead = `
+    <div class="quiz-run-head">
+      <button class="back-btn" data-quiz-home="1">→ كل الاختبارات</button>
+      <span class="quiz-run-title">${h ? 'اختبار حديث: ' + esc(h.title) : 'الاختبار الشامل'} · ${arNum(total)} أسئلة</span>
+    </div>`;
+
+  if (quiz.finished) {
+    const score = quiz.score;
+    const pct = Math.round((score / total) * 100);
     const msg = pct >= 90 ? 'ممتاز! فهمٌ راسخ لمنهج الأحكام.'
       : pct >= 70 ? 'جيد جداً، بقيت لمسات لتمام الفهم.'
-      : pct >= 50 ? 'نتيجة متوسطة، راجع الأحكام والتطبيقات ثم أعد المحاولة.'
-      : 'لا بأس، ابدأ بقراءة الأحاديث ثم عد للاختبار.';
-    wrap.innerHTML = `
+      : pct >= 50 ? 'نتيجة متوسطة، راجع النص والحكم والتطبيق ثم أعد المحاولة.'
+      : 'لا بأس، اقرأ الحديث كاملاً ثم عد للاختبار.';
+    const best = h ? (Number(state.store.quizScores[h.id]) || 0) : state.store.quizBest;
+    const idx = h ? hadithIndex(h.id) : -1;
+    const prevH = idx > 0 ? HADITHS[idx - 1] : null;
+    const nextH = idx >= 0 && idx < HADITHS.length - 1 ? HADITHS[idx + 1] : null;
+    const review = quiz.questions.map(q => {
+      const ok = q.selected === q.answer;
+      return `
+        <div class="quiz-review-item ${ok ? 'ok' : 'no'}">
+          <div class="quiz-review-head">
+            <span class="quiz-review-mark" aria-hidden="true">${ok ? '✓' : '✗'}</span>
+            <span>${esc(q.prompt)}</span>
+          </div>
+          ${ok ? '' : `<div class="quiz-review-line"><b>إجابتك:</b> ${esc(q.selected || '—')}</div>`}
+          <div class="quiz-review-line"><b>الصواب:</b> ${esc(q.answer)}</div>
+          <div class="quiz-review-exp">${esc(q.explanation)}</div>
+        </div>`;
+    }).join('');
+    wrap.innerHTML = runHead + `
       <div class="quiz-box">
         <div class="quiz-result">
-          <div class="score-ring" style="--score:${pct}"><strong>${arNum(score)}/${arNum(state.quiz.questions.length)}</strong></div>
-          <h3>${pct >= 70 ? 'أحسنت!' : 'أكمل الرحلة'}</h3>
+          <div class="score-ring" style="--score:${pct}"><strong>${arNum(score)}/${arNum(total)}</strong></div>
+          <h3>${pct >= 75 ? 'أحسنت!' : 'أكمل الرحلة'}</h3>
           <p>${esc(msg)}</p>
-          <div class="hero-actions">
+          ${h ? `<div class="quiz-result-best">أفضل نتيجة لهذا الحديث: ${arNum(best)}/${arNum(total)}</div>` : `<div class="quiz-result-best">أفضل نتيجة في الاختبار الشامل: ${arNum(best)}/${arNum(10)}</div>`}
+          <div class="hero-actions quiz-result-actions">
             <button class="btn btn-primary btn-small" data-quiz-start="1">إعادة الاختبار ↻</button>
-            <button class="btn btn-ghost btn-small" data-go="hadiths">مراجعة الأحاديث</button>
+            ${h ? `<button class="btn btn-ghost btn-small" data-hadith="${h.id}">اقرأ الحديث</button>` : ''}
+            <button class="btn btn-ghost btn-small" data-quiz-home="1">كل الاختبارات</button>
           </div>
+          ${h ? `<div class="hero-actions quiz-result-actions">
+            ${prevH ? `<button class="btn btn-ghost btn-small" data-quiz-hadith="${prevH.id}">→ ${esc(prevH.title)}</button>` : ''}
+            ${nextH ? `<button class="btn btn-ghost btn-small" data-quiz-hadith="${nextH.id}">${esc(nextH.title)} ←</button>` : ''}
+          </div>` : ''}
+        </div>
+        <div class="quiz-review">
+          <h4 class="quiz-review-title">مراجعة الإجابات</h4>
+          ${review}
         </div>
       </div>`;
     return;
   }
-  const q = state.quiz.questions[state.quiz.index];
-  const isAnswered = state.quiz.answered;
-  const selected = state.quiz.selected;
+
+  const q = quiz.questions[quiz.index];
+  const isAnswered = quiz.answered;
+  const selected = quiz.selected;
   const isCorrect = isAnswered && selected === q.answer;
-  wrap.innerHTML = `
+  wrap.innerHTML = runHead + `
     <div class="quiz-box">
       <div class="quiz-top">
-        <div class="quiz-progress"><div style="width:${Math.round((state.quiz.index / state.quiz.questions.length) * 100)}%"></div></div>
-        <span class="quiz-count">${arNum(state.quiz.index + 1)} / ${arNum(state.quiz.questions.length)}</span>
+        <div class="quiz-progress"><div style="width:${Math.round((quiz.index / total) * 100)}%"></div></div>
+        <span class="quiz-count">${arNum(quiz.index + 1)} / ${arNum(total)}</span>
       </div>
       <h3 class="quiz-question">${esc(q.prompt)}</h3>
       <div class="quiz-context">${esc(q.context)}</div>
@@ -915,15 +1025,113 @@ function renderQuizPage() {
       <div class="quiz-footer">
         <span class="quiz-count">${isAnswered ? 'اقرأ التفسير ثم انتقل' : 'اختر إجابة واحدة'}</span>
         <button class="btn btn-primary btn-small" data-quiz-next="1" ${isAnswered ? '' : 'disabled'}>
-          ${state.quiz.index === state.quiz.questions.length - 1 ? 'عرض النتيجة' : 'السؤال التالي ←'}
+          ${quiz.index === total - 1 ? 'عرض النتيجة' : 'السؤال التالي ←'}
         </button>
       </div>
     </div>`;
+}
+function renderQuizLanding(wrap) {
+  const done = HADITHS.filter(h => typeof state.store.quizScores[h.id] === 'number').length;
+  const pct = Math.round((done / HADITHS.length) * 100);
+  const chapterOpts = '<option value="all">كل الأبواب</option>' + CHAPTERS.map(c =>
+    `<option value="${c.id}" ${state.quizFilters.chapter === c.id ? 'selected' : ''}>${esc(c.name)}</option>`).join('');
+  const statusOpts = [
+    ['all', 'الكل'], ['new', 'لم يُختبر'], ['done', 'مُختبر'], ['perfect', 'كامل ٤/٤']
+  ].map(([v, label]) => `<option value="${v}" ${state.quizFilters.status === v ? 'selected' : ''}>${label}</option>`).join('');
+  wrap.innerHTML = `
+    <div class="quiz-start quiz-landing">
+      <span class="big-mark" aria-hidden="true">✺</span>
+      <h3>اختبار الفهم لكل حديث</h3>
+      <p>مئة اختبار فهم مستقل، لكل حديث اختباره الخاص: أربعة أسئلة في المعنى والحكم والتطبيق والباب، مع تفسير بعد كل إجابة. اختر حديثاً من القائمة، أو جرّب الاختبار الشامل العشوائي.</p>
+      <div class="quiz-stats">
+        <div><strong>${arNum(HADITHS.length)}</strong><span>اختبار فهم</span></div>
+        <div><strong>${arNum(QUIZ_PER_HADITH)}</strong><span>أسئلة لكل اختبار</span></div>
+        <div><strong>${arNum(done)}</strong><span>أكملتها</span></div>
+        <div><strong>${arNum(state.store.quizBest)}/${arNum(10)}</strong><span>أفضل شامل</span></div>
+      </div>
+      <div class="quiz-progress quiz-overall" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}" aria-label="تقدمك في اختبارات الأحاديث">
+        <div style="width:${pct}%"></div>
+      </div>
+      <div class="quiz-overall-label">أكملت ${arNum(done)} من ${arNum(HADITHS.length)} اختباراً (${arNum(pct)}٪)</div>
+      <div class="hero-actions quiz-landing-actions">
+        <button class="btn btn-primary btn-small" data-quiz-random="1">الاختبار الشامل (${arNum(10)} أسئلة) ←</button>
+        <button class="btn btn-ghost btn-small" data-go="hadiths">تصفّح الأحاديث</button>
+      </div>
+    </div>
+    <div class="filter-bar slim quiz-filter">
+      <label class="field search-field">
+        <span class="field-label">بحث في الاختبارات</span>
+        <input id="quizSearch" type="search" placeholder="عنوان الحديث أو كلمة في متنه…" autocomplete="off" value="${esc(state.quizFilters.q)}">
+      </label>
+      <label class="field">
+        <span class="field-label">الباب</span>
+        <select id="quizChapterFilter">${chapterOpts}</select>
+      </label>
+      <label class="field">
+        <span class="field-label">الحالة</span>
+        <select id="quizStatusFilter">${statusOpts}</select>
+      </label>
+      <button class="btn btn-small btn-ghost" id="quizClearFilters">إعادة الضبط</button>
+    </div>
+    <div class="list-meta"><span id="quizCount"></span><span id="quizFilterNote"></span></div>
+    <div class="hadith-grid" id="quizList"></div>`;
+  renderQuizList();
+}
+function renderQuizList() {
+  const wrap = $('#quizList');
+  if (!wrap) return;
+  const q = normAr(state.quizFilters.q);
+  const st = state.quizFilters.status;
+  const list = HADITHS.filter(h => {
+    const score = state.store.quizScores[h.id];
+    const has = typeof score === 'number';
+    if (state.quizFilters.chapter !== 'all' && h.chapterId !== state.quizFilters.chapter) return false;
+    if (st === 'new' && has) return false;
+    if (st === 'done' && !has) return false;
+    if (st === 'perfect' && score !== QUIZ_PER_HADITH) return false;
+    if (!q) return true;
+    const hay = normAr([h.title, h.text, h.summary, h.ruling, chapterOf(h).name, typeOf(h).name].join(' '));
+    return hay.indexOf(q) !== -1;
+  });
+  const count = $('#quizCount');
+  const note = $('#quizFilterNote');
+  if (count) count.textContent = 'عرض ' + arNum(list.length) + ' من ' + arNum(HADITHS.length) + ' اختباراً';
+  if (note) {
+    const bits = [];
+    if (state.quizFilters.q) bits.push('بحث: «' + state.quizFilters.q + '»');
+    if (state.quizFilters.chapter !== 'all') bits.push('الباب: ' + chapterOf({ chapterId: state.quizFilters.chapter, page: 0 }).name);
+    if (st !== 'all') bits.push('الحالة: ' + ({ new: 'لم يُختبر', done: 'مُختبر', perfect: 'كامل ٤/٤' }[st] || ''));
+    note.textContent = bits.join(' · ');
+  }
+  wrap.innerHTML = list.length
+    ? list.map(quizCardHTML).join('')
+    : '<div class="no-results">لا توجد اختبارات تطابق هذا البحث. جرّب كلمة أخرى أو أعد ضبط المرشّحات.</div>';
+}
+function quizCardHTML(h) {
+  const score = state.store.quizScores[h.id];
+  const has = typeof score === 'number';
+  const scoreCls = !has ? 'new' : score >= QUIZ_PER_HADITH ? 'full' : 'done';
+  return `
+    <article class="hadith-card quiz-card">
+      <div class="hadith-card-top">
+        <span class="badge gold">${arNum(h.no)}</span>
+        ${typeBadge(h)}
+        <span class="badge quiz-score ${scoreCls}">${has ? arNum(score) + '/' + arNum(QUIZ_PER_HADITH) : 'جديد'}</span>
+      </div>
+      <h3>${esc(h.title)}</h3>
+      <p class="hadith-snippet">${esc(h.text)}</p>
+      <div class="hadith-card-foot quiz-card-foot">
+        <button class="btn btn-primary btn-small" data-quiz-hadith="${h.id}">${has ? 'أعد الاختبار ↻' : 'ابدأ الاختبار ←'}</button>
+        <button class="tool-btn" data-hadith="${h.id}">اقرأ الحديث</button>
+      </div>
+    </article>`;
 }
 function answerQuiz(index) {
   if (!state.quiz || state.quiz.answered) return;
   const q = state.quiz.questions[state.quiz.index];
   const selected = q.options[index];
+  if (typeof selected !== 'string') return;
+  q.selected = selected;
   state.quiz.answered = true;
   state.quiz.selected = selected;
   if (selected === q.answer) state.quiz.score++;
@@ -933,16 +1141,20 @@ function nextQuiz() {
   if (!state.quiz || !state.quiz.answered) return;
   if (state.quiz.index >= state.quiz.questions.length - 1) {
     state.quiz.finished = true;
-    if (state.quiz.score > state.store.quizBest) {
-      state.store.quizBest = state.quiz.score;
-      saveStore();
+    if (state.quiz.random) {
+      if (state.quiz.score > state.store.quizBest) state.store.quizBest = state.quiz.score;
+    } else if (state.quiz.hadithId) {
+      const prevBest = Number(state.store.quizScores[state.quiz.hadithId]) || 0;
+      state.store.quizScores[state.quiz.hadithId] = Math.max(prevBest, state.quiz.score);
     }
+    saveStore();
   } else {
     state.quiz.index++;
     state.quiz.answered = false;
     state.quiz.selected = null;
   }
   renderQuizPage();
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
 /* ---------- المفضلة ---------- */
@@ -1350,7 +1562,19 @@ function bindEvents() {
     const hadith = e.target.closest('[data-hadith]');
     if (hadith) { openHadith(hadith.dataset.hadith); return; }
     const quizStart = e.target.closest('[data-quiz-start]');
-    if (quizStart) { startQuiz(); return; }
+    if (quizStart) { restartQuiz(); return; }
+    const quizHadith = e.target.closest('[data-quiz-hadith]');
+    if (quizHadith) { startHadithQuiz(quizHadith.dataset.quizHadith); return; }
+    const quizRandom = e.target.closest('[data-quiz-random]');
+    if (quizRandom) { startRandomQuiz(); return; }
+    const quizHome = e.target.closest('[data-quiz-home]');
+    if (quizHome) { closeQuiz(); return; }
+    const quizClear = e.target.closest('#quizClearFilters');
+    if (quizClear) {
+      state.quizFilters = { q: '', chapter: 'all', status: 'all' };
+      renderQuizPage();
+      return;
+    }
     const quizOption = e.target.closest('[data-quiz-option]');
     if (quizOption) { answerQuiz(Number(quizOption.dataset.quizOption)); return; }
     const quizNext = e.target.closest('[data-quiz-next]');
@@ -1384,12 +1608,32 @@ function bindEvents() {
   });
 
   document.addEventListener('input', e => {
+    const quizSearch = e.target.closest('#quizSearch');
+    if (quizSearch) {
+      state.quizFilters.q = quizSearch.value;
+      renderQuizList();
+      return;
+    }
     const note = e.target.closest('[data-note]');
     if (note) {
       state.store.notes[note.dataset.note] = note.value;
       saveStore();
       const status = $('#noteStatus');
       if (status) status.textContent = 'تم حفظ الملاحظة في جهازك.';
+    }
+  });
+
+  document.addEventListener('change', e => {
+    const chapterFilter = e.target.closest('#quizChapterFilter');
+    if (chapterFilter) {
+      state.quizFilters.chapter = chapterFilter.value;
+      renderQuizList();
+      return;
+    }
+    const statusFilter = e.target.closest('#quizStatusFilter');
+    if (statusFilter) {
+      state.quizFilters.status = statusFilter.value;
+      renderQuizList();
     }
   });
 

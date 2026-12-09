@@ -1,15 +1,15 @@
-﻿/* eslint-env serviceworker */
+/* eslint-env serviceworker */
 'use strict';
 
-const VERSION = '1.1.5';
+const VERSION = '1.1.6';
 const CACHE_NAME = 'jami-sahih-v' + VERSION;
 const FONT_CACHE = 'jami-sahih-fonts-v1';
 const SHELL = [
   './',
   './index.html',
-  './css/style.css?v=1.1.5',
-  './js/data.js?v=1.1.5',
-  './js/app.js?v=1.1.5',
+  './css/style.css?v=1.1.6',
+  './js/data.js?v=1.1.6',
+  './js/app.js?v=1.1.6',
   './manifest.json',
   './icons/favicon-32.png',
   './icons/icon-180.png',
