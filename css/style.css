@@ -1047,6 +1047,50 @@ img, svg { max-width: 100%; }
 .quiz-card-foot { flex-wrap: wrap; gap: 8px; }
 .quiz-card-foot .tool-btn { padding: 6px 10px; }
 
+/* الاختبار المدمج داخل بطاقة الحديث */
+.quiz-card.quiz-open { grid-column: 1 / -1; }
+.quiz-card.quiz-open .hadith-snippet { -webkit-line-clamp: unset; overflow: visible; }
+.quiz-inline { margin-top: 14px; padding-top: 14px; border-top: 1px dashed var(--line); }
+.inline-quiz-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 12px; flex-wrap: wrap; }
+.inline-quiz-head strong { font-family: var(--font-serif); font-size: 16px; }
+.inline-quiz-count { font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.inline-q {
+  border: 1px solid var(--line); border-radius: 12px;
+  padding: 12px 14px; margin-bottom: 12px; background: var(--surface-2);
+}
+.inline-q-head {
+  display: flex; gap: 8px; align-items: flex-start;
+  font-size: 13px; font-weight: 700; line-height: 1.7; margin-bottom: 10px;
+}
+.inline-q-num {
+  width: 22px; height: 22px; flex: none; display: grid; place-items: center;
+  border-radius: 50%; background: var(--surface); border: 1px solid var(--line);
+  font-size: 10px; color: var(--muted);
+}
+.inline-options { gap: 6px; }
+.inline-options .quiz-option { padding: 9px 12px; font-size: 12px; }
+.inline-feedback { margin-top: 10px; padding: 10px 12px; }
+.inline-result {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 12px; flex-wrap: wrap; margin-top: 14px;
+  border: 1px solid color-mix(in srgb, var(--gold) 34%, var(--line));
+  background: color-mix(in srgb, var(--gold) 8%, var(--surface));
+  border-radius: 12px; padding: 12px 15px;
+}
+.inline-result.full {
+  border-color: color-mix(in srgb, var(--success) 40%, var(--line));
+  background: color-mix(in srgb, var(--success) 9%, var(--surface));
+}
+.inline-result-score { display: flex; align-items: baseline; gap: 8px; }
+.inline-result-score strong { font-family: var(--font-serif); font-size: 24px; color: var(--brand-2); }
+.inline-result-score span { font-size: 11.5px; color: var(--muted); }
+.inline-result-meta { font-size: 11px; color: var(--brand-2); font-variant-numeric: tabular-nums; }
+.inline-result-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+@media (max-width: 640px) {
+  .inline-result { flex-direction: column; align-items: stretch; }
+  .inline-result-actions .btn { flex: 1; }
+}
+
 /* تقسيم الاختبارات حسب أبواب الكتاب */
 .quiz-groups { display: flex; flex-direction: column; gap: 28px; }
 .quiz-group-head {
