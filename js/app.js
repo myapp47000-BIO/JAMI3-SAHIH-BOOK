@@ -81,8 +81,24 @@ const TABS = [
   ['card', 'البطاقة']
 ];
 
+const FONT_CHOICES = [
+  { id: 'default', name: 'الأساسي', hint: 'أميري + تجوال' },
+  { id: 'amiri', name: 'أميري', hint: 'خط نسخي' },
+  { id: 'tajawal', name: 'تجوال', hint: 'خط حديث' },
+  { id: 'system', name: 'خط الجهاز', hint: 'افتراضي' }
+];
+const FONT_SIZES = [
+  { id: 'sm', name: 'صغير', preview: 13 },
+  { id: 'md', name: 'عادي', preview: 15 },
+  { id: 'lg', name: 'كبير', preview: 18 },
+  { id: 'xl', name: 'كبير جداً', preview: 22 }
+];
+
 function defaultStore() {
-  return { read: [], favorites: [], notes: {}, quizBest: 0, quizScores: {}, theme: null };
+  return {
+    read: [], favorites: [], notes: {}, quizBest: 0, quizScores: {}, theme: null,
+    font: 'default', fontSize: 'md'
+  };
 }
 function loadStore() {
   try {
@@ -103,7 +119,9 @@ function loadStore() {
       notes: parsed.notes && typeof parsed.notes === 'object' ? parsed.notes : {},
       quizBest: Number(parsed.quizBest) || 0,
       quizScores: quizScores,
-      theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : null
+      theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : null,
+      font: FONT_CHOICES.some(c => c.id === parsed.font) ? parsed.font : 'default',
+      fontSize: FONT_SIZES.some(s => s.id === parsed.fontSize) ? parsed.fontSize : 'md'
     };
   } catch (err) {
     return defaultStore();
@@ -166,6 +184,129 @@ function toggleTheme() {
   applyTheme(next);
 }
 
+/* ---------- الخط وحجمه ---------- */
+function fontSizeName(id) {
+  const found = FONT_SIZES.find(s => s.id === id) || FONT_SIZES[0];
+  return found.name;
+}
+function fontName(id) {
+  const found = FONT_CHOICES.find(c => c.id === id) || FONT_CHOICES[0];
+  return found.name;
+}
+function fontPanelHTML() {
+  const families = FONT_CHOICES.map(c => `
+    <button type="button" class="font-choice" data-font-choice="${c.id}" aria-pressed="false">
+      <span class="font-choice-a" aria-hidden="true">أ</span>
+      <span class="font-choice-text"><strong>${esc(c.name)}</strong><small>${esc(c.hint)}</small></span>
+    </button>`).join('');
+  const sizes = FONT_SIZES.map(s => `
+    <button type="button" class="size-choice" data-size-choice="${s.id}" aria-pressed="false">
+      <span class="size-choice-a" style="font-size:${s.preview}px" aria-hidden="true">أ</span>
+      <small>${esc(s.name)}</small>
+    </button>`).join('');
+  return `
+    <div class="font-panel-head">
+      <div>
+        <strong>الخط وحجمه</strong>
+        <small>POLICE ET TAILLE DE POLICE</small>
+      </div>
+      <button type="button" class="font-close" data-font-close aria-label="إغلاق لوحة الخط">✕</button>
+    </div>
+    <div class="font-group">
+      <span class="font-group-label">نوع الخط</span>
+      <div class="font-choices" role="group" aria-label="نوع الخط">${families}</div>
+    </div>
+    <div class="font-group">
+      <span class="font-group-label">حجم الخط</span>
+      <div class="size-choices" role="group" aria-label="حجم الخط">${sizes}</div>
+    </div>
+    <div class="font-sample" id="fontSample">
+      <span>بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ</span>
+      <small>الحديثُ نورٌ وهداية، وفهمُه طريقُ العمل.</small>
+    </div>
+    <div class="font-panel-foot">
+      <button type="button" class="font-reset" data-font-reset>إعادة الضبط</button>
+      <span>يُحفظ اختيارك في جهازك</span>
+    </div>`;
+}
+function initFontPanel() {
+  const panel = $('#fontPanel');
+  if (!panel || panel.dataset.ready) return;
+  panel.innerHTML = fontPanelHTML();
+  panel.dataset.ready = '1';
+}
+function syncFontPanel() {
+  const panel = $('#fontPanel');
+  if (!panel) return;
+  const font = state.store.font || 'default';
+  const size = state.store.fontSize || 'md';
+  $$('[data-font-choice]', panel).forEach(btn => {
+    const on = btn.dataset.fontChoice === font;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+  $$('[data-size-choice]', panel).forEach(btn => {
+    const on = btn.dataset.sizeChoice === size;
+    btn.classList.toggle('active', on);
+    btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  });
+}
+function applyFont() {
+  const font = FONT_CHOICES.some(c => c.id === state.store.font) ? state.store.font : 'default';
+  const size = FONT_SIZES.some(s => s.id === state.store.fontSize) ? state.store.fontSize : 'md';
+  const root = document.documentElement;
+  root.setAttribute('data-font', font);
+  root.setAttribute('data-size', size);
+  const btn = $('#fontBtn');
+  if (btn) {
+    btn.setAttribute('title', 'الخط وحجمه — ' + fontName(font) + ' · ' + fontSizeName(size));
+    btn.setAttribute('aria-label', 'الخط وحجمه: ' + fontName(font) + '، ' + fontSizeName(size));
+  }
+  initFontPanel();
+  syncFontPanel();
+}
+function initFont() {
+  applyFont();
+}
+function setFontPanel(open) {
+  const panel = $('#fontPanel');
+  const btn = $('#fontBtn');
+  if (!panel || !btn) return;
+  if (open) initFontPanel();
+  panel.hidden = !open;
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  if (open) {
+    closeDrawer();
+    syncFontPanel();
+  }
+}
+function closeFontPanel() {
+  const panel = $('#fontPanel');
+  if (panel && !panel.hidden) setFontPanel(false);
+}
+function toggleFontPanel() {
+  const panel = $('#fontPanel');
+  setFontPanel(panel ? panel.hidden : true);
+}
+function selectFont(id) {
+  if (!FONT_CHOICES.some(c => c.id === id)) return;
+  state.store.font = id;
+  saveStore();
+  applyFont();
+}
+function selectFontSize(id) {
+  if (!FONT_SIZES.some(s => s.id === id)) return;
+  state.store.fontSize = id;
+  saveStore();
+  applyFont();
+}
+function resetFont() {
+  state.store.font = 'default';
+  state.store.fontSize = 'md';
+  saveStore();
+  applyFont();
+}
+
 /* ---------- التقدم ---------- */
 function updateProgressUI() {
   const total = HADITHS.length;
@@ -213,6 +354,7 @@ function currentRoute() {
   return { page, arg };
 }
 function route() {
+  closeFontPanel();
   const r = currentRoute();
   if (r.page === 'reader') {
     const id = HADITH_BY_ID[r.arg] ? r.arg : 'h01';
@@ -1754,6 +1896,18 @@ function bindEvents() {
 
   // الأحداث العامة
   document.addEventListener('click', e => {
+    const fontToggle = e.target.closest('#fontBtn');
+    if (fontToggle) { toggleFontPanel(); return; }
+    const fontOpen = e.target.closest('[data-font-open]');
+    if (fontOpen) { setFontPanel(true); return; }
+    const fontClose = e.target.closest('[data-font-close]');
+    if (fontClose) { closeFontPanel(); return; }
+    const fontChoice = e.target.closest('[data-font-choice]');
+    if (fontChoice) { selectFont(fontChoice.dataset.fontChoice); return; }
+    const sizeChoice = e.target.closest('[data-size-choice]');
+    if (sizeChoice) { selectFontSize(sizeChoice.dataset.sizeChoice); return; }
+    const fontReset = e.target.closest('[data-font-reset]');
+    if (fontReset) { resetFont(); return; }
     const fav = e.target.closest('[data-fav]');
     if (fav) {
       e.preventDefault();
@@ -1883,8 +2037,13 @@ function bindEvents() {
     }
   });
 
+  document.addEventListener('click', e => {
+    if (e.target.closest('.font-wrap') || e.target.closest('[data-font-open]') || e.target.closest('#fontBtn')) return;
+    closeFontPanel();
+  });
+
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeDrawer(); const sr = $('#searchResults'); if (sr) sr.hidden = true; }
+    if (e.key === 'Escape') { closeDrawer(); closeFontPanel(); const sr = $('#searchResults'); if (sr) sr.hidden = true; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-hadith], .ruling-item')) {
       if (e.target.matches('[data-hadith]')) {
         e.preventDefault();
@@ -1938,6 +2097,7 @@ function openMapPage(id) {
 function init() {
   state.store = loadStore();
   initTheme();
+  initFont();
   initNetwork();
   initInstall();
   bindEvents();

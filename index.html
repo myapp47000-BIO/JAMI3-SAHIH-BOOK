@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.1.9">
+  <link rel="stylesheet" href="css/style.css?v=1.2.0">
 </head>
 <body>
   <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
@@ -56,6 +56,10 @@
       </div>
       <span class="net-pill" id="netPill" title="حالة الاتصال"><i></i><span>متصل</span></span>
       <button class="icon-btn" data-share-app aria-label="مشاركة التطبيق" title="مشاركة التطبيق">↗</button>
+      <div class="font-wrap">
+        <button class="icon-btn font-btn" id="fontBtn" aria-label="الخط وحجمه" aria-expanded="false" aria-haspopup="dialog" aria-controls="fontPanel" title="الخط وحجمه">Aa</button>
+        <div class="font-panel" id="fontPanel" hidden role="dialog" aria-label="الخط وحجم الخط"></div>
+      </div>
       <button class="icon-btn" id="themeBtn" aria-label="تبديل الوضع الليلي" title="الوضع الليلي">☾</button>
       <button class="install-btn" id="installBtn" data-install title="تنزيل التطبيق">⬇ تنزيل التطبيق</button>
     </div>
@@ -86,6 +90,7 @@
       <button class="nav-item" data-page="about"><span class="nav-ico">ⓘ</span><span>المنهجية والمصادر</span></button>
 
       <div class="nav-label">التطبيق</div>
+      <button class="nav-item" data-font-open><span class="nav-ico font-nav-ico">Aa</span><span>الخط وحجمه</span></button>
       <button class="nav-item" data-install><span class="nav-ico">⬇</span><span>تنزيل التطبيق</span></button>
       <button class="nav-item" data-share-app><span class="nav-ico">↗</span><span>مشاركة التطبيق</span></button>
 
@@ -433,7 +438,7 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=1.1.9"></script>
-  <script src="js/app.js?v=1.1.9"></script>
+  <script src="js/data.js?v=1.2.0"></script>
+  <script src="js/app.js?v=1.2.0"></script>
 </body>
 </html>
