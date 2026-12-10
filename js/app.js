@@ -97,7 +97,7 @@ const FONT_SIZES = [
 function defaultStore() {
   return {
     read: [], favorites: [], notes: {}, quizBest: 0, quizScores: {}, theme: null,
-    font: 'default', fontSize: 'md', sound: null
+    font: 'default', fontSize: 'md'
   };
 }
 function loadStore() {
@@ -121,8 +121,7 @@ function loadStore() {
       quizScores: quizScores,
       theme: parsed.theme === 'dark' || parsed.theme === 'light' ? parsed.theme : null,
       font: FONT_CHOICES.some(c => c.id === parsed.font) ? parsed.font : 'default',
-      fontSize: FONT_SIZES.some(s => s.id === parsed.fontSize) ? parsed.fontSize : 'md',
-      sound: parsed.sound === true ? true : parsed.sound === false ? false : null
+      fontSize: FONT_SIZES.some(s => s.id === parsed.fontSize) ? parsed.fontSize : 'md'
     };
   } catch (err) {
     return defaultStore();
@@ -306,237 +305,6 @@ function resetFont() {
   state.store.fontSize = 'md';
   saveStore();
   applyFont();
-}
-
-/* ---------- الصوت ---------- */
-const SOUND = {
-  videoId: 'dz_bZGugI7A',
-  volume: 45,
-  inviteDelay: 1600
-};
-let soundPlayer = null;
-let soundCreating = false;
-let soundApiLoading = false;
-let soundApiQueue = [];
-let soundInviteTimer = null;
-
-function setSoundPref(value) {
-  state.store.sound = value;
-  saveStore();
-}
-function updateSoundAvailability() {
-  const note = $('#soundNote');
-  if (!note) return;
-  const later = soundPlayer ? '' : ' تعمل عبر الإنترنت فقط في النسخة التجريبية.';
-  note.textContent = navigator.onLine
-    ? 'موسيقى هادئة للتأمل أثناء القراءة.' + later
-    : 'لا يوجد اتصال بالإنترنت. يتطلب تشغيل المقطع اتصالاً حتى تُضمَّن النسخة الصوتية داخل التطبيق.';
-}
-function initSound() {
-  updateSoundAvailability();
-  window.addEventListener('online', updateSoundAvailability);
-  window.addEventListener('offline', updateSoundAvailability);
-  if (state.store.sound !== null) return;
-  if (soundInviteTimer) clearTimeout(soundInviteTimer);
-  soundInviteTimer = window.setTimeout(() => {
-    soundInviteTimer = null;
-    if (state.store.sound === false) return;
-    const dock = $('#soundDock');
-    if (dock && dock.hidden) openSoundDock();
-  }, SOUND.inviteDelay);
-}
-function openSoundDock() {
-  const dock = $('#soundDock');
-  const fab = $('#soundFab');
-  if (!dock) return;
-  dock.hidden = false;
-  if (fab) {
-    fab.hidden = true;
-    fab.setAttribute('aria-expanded', 'true');
-  }
-  if (soundInviteTimer) {
-    clearTimeout(soundInviteTimer);
-    soundInviteTimer = null;
-  }
-  updateSoundAvailability();
-}
-function closeSoundDock() {
-  const dock = $('#soundDock');
-  const fab = $('#soundFab');
-  if (!dock || dock.hidden) return;
-  dock.hidden = true;
-  if (fab) {
-    fab.hidden = false;
-    fab.setAttribute('aria-expanded', 'false');
-  }
-}
-function showSoundLoading(on) {
-  const el = $('#soundLoading');
-  if (el) el.hidden = !on;
-}
-function showSoundWelcome() {
-  const welcome = $('#soundWelcome');
-  const wActions = $('#soundWelcomeActions');
-  const pActions = $('#soundPlayerActions');
-  const player = $('#soundPlayer');
-  if (welcome) welcome.hidden = false;
-  if (wActions) wActions.hidden = false;
-  if (pActions) pActions.hidden = true;
-  if (player) player.hidden = true;
-  const toggle = $('[data-sound-toggle]');
-  if (toggle) toggle.textContent = 'تشغيل';
-  const stateLabel = $('#soundState');
-  if (stateLabel) {
-    stateLabel.textContent = 'متوقف';
-    stateLabel.classList.remove('live');
-  }
-  const fab = $('#soundFab');
-  if (fab) fab.classList.remove('is-playing');
-}
-function hideSoundWelcome() {
-  const welcome = $('#soundWelcome');
-  const wActions = $('#soundWelcomeActions');
-  const pActions = $('#soundPlayerActions');
-  const player = $('#soundPlayer');
-  if (welcome) welcome.hidden = true;
-  if (wActions) wActions.hidden = true;
-  if (pActions) pActions.hidden = false;
-  if (player) player.hidden = false;
-}
-function whenYouTubeReady(cb) {
-  if (window.YT && typeof window.YT.Player === 'function') { cb(); return; }
-  soundApiQueue.push(cb);
-  if (soundApiLoading) return;
-  soundApiLoading = true;
-  const prev = window.onYouTubeIframeAPIReady;
-  window.onYouTubeIframeAPIReady = function () {
-    if (typeof prev === 'function') {
-      try { prev(); } catch (err) { /* ignore */ }
-    }
-    const queue = soundApiQueue.slice();
-    soundApiQueue = [];
-    queue.forEach(fn => {
-      try { fn(); } catch (err) { /* ignore */ }
-    });
-  };
-  const tag = document.createElement('script');
-  tag.src = 'https://www.youtube.com/iframe_api';
-  tag.async = true;
-  tag.onerror = () => {
-    soundApiLoading = false;
-    soundCreating = false;
-    soundApiQueue = [];
-    showSoundLoading(false);
-    showSoundWelcome();
-    updateSoundAvailability();
-    toast('تعذّر تحميل مشغل الصوت، تحقق من الاتصال');
-  };
-  document.head.appendChild(tag);
-  window.setTimeout(() => {
-    if (window.YT || !soundApiLoading) return;
-    soundApiLoading = false;
-    soundCreating = false;
-    soundApiQueue = [];
-    showSoundLoading(false);
-    showSoundWelcome();
-    updateSoundAvailability();
-    toast('تعذّر تحميل مشغل الصوت، تحقق من الاتصال');
-  }, 12000);
-}
-function playSound() {
-  openSoundDock();
-  if (!navigator.onLine) {
-    showSoundLoading(false);
-    updateSoundAvailability();
-    toast('يتطلب تشغيل المقطع اتصالاً بالإنترنت');
-    return;
-  }
-  setSoundPref(true);
-  if (soundPlayer && typeof soundPlayer.playVideo === 'function') {
-    const holder = $('#soundPlayer');
-    if (holder) holder.hidden = false;
-    hideSoundWelcome();
-    soundPlayer.playVideo();
-    return;
-  }
-  if (soundCreating) return;
-  soundCreating = true;
-  showSoundLoading(true);
-  whenYouTubeReady(() => {
-    if (soundPlayer && typeof soundPlayer.playVideo === 'function') {
-      soundCreating = false;
-      soundPlayer.playVideo();
-      return;
-    }
-    const holder = $('#soundPlayer');
-    if (!holder) { soundCreating = false; showSoundLoading(false); return; }
-    holder.hidden = false;
-    holder.innerHTML = '<div id="soundYT"></div>';
-    soundPlayer = new window.YT.Player('soundYT', {
-      videoId: SOUND.videoId,
-      playerVars: {
-        autoplay: 1,
-        controls: 1,
-        rel: 0,
-        playsinline: 1,
-        loop: 1,
-        playlist: SOUND.videoId,
-        modestbranding: 1
-      },
-      events: {
-        onReady: event => {
-          soundCreating = false;
-          showSoundLoading(false);
-          hideSoundWelcome();
-          try { event.target.setVolume(SOUND.volume); } catch (err) { /* ignore */ }
-          event.target.playVideo();
-        },
-        onStateChange: event => syncSoundState(event.data),
-        onError: () => {
-          soundCreating = false;
-          showSoundLoading(false);
-          showSoundWelcome();
-          updateSoundAvailability();
-          toast('تعذّر تشغيل المقطع الآن');
-        }
-      }
-    });
-  });
-}
-function syncSoundState(code) {
-  const states = (window.YT && window.YT.PlayerState) || { ENDED: 0, PLAYING: 1, PAUSED: 2, BUFFERING: 3, CUED: 5 };
-  const playing = code === states.PLAYING;
-  const buffering = code === states.BUFFERING;
-  const stateLabel = $('#soundState');
-  if (stateLabel) {
-    stateLabel.textContent = playing ? 'يعمل الآن' : buffering ? 'جارٍ التحميل…' : 'متوقف';
-    stateLabel.classList.toggle('live', playing);
-  }
-  const toggle = $('[data-sound-toggle]');
-  if (toggle) toggle.textContent = playing ? 'إيقاف مؤقت' : 'تشغيل';
-  const fab = $('#soundFab');
-  if (fab) {
-    fab.classList.toggle('is-playing', playing);
-    fab.setAttribute('aria-label', playing ? 'الصوت يعمل — فتح المشغل' : 'فتح مشغل الصوت');
-  }
-  if (playing) {
-    showSoundLoading(false);
-    hideSoundWelcome();
-  }
-}
-function toggleSoundPlayback() {
-  if (!soundPlayer || typeof soundPlayer.getPlayerState !== 'function') {
-    playSound();
-    return;
-  }
-  const states = (window.YT && window.YT.PlayerState) || { PLAYING: 1 };
-  if (soundPlayer.getPlayerState() === states.PLAYING) soundPlayer.pauseVideo();
-  else soundPlayer.playVideo();
-}
-function dismissSound() {
-  setSoundPref(false);
-  closeSoundDock();
-  toast('يمكنك تشغيل الصوت لاحقاً من زر ♪');
 }
 
 /* ---------- التقدم ---------- */
@@ -2128,16 +1896,6 @@ function bindEvents() {
 
   // الأحداث العامة
   document.addEventListener('click', e => {
-    const soundOpen = e.target.closest('[data-sound-open]');
-    if (soundOpen) { openSoundDock(); return; }
-    const soundClose = e.target.closest('[data-sound-close]');
-    if (soundClose) { closeSoundDock(); return; }
-    const soundPlay = e.target.closest('[data-sound-play]');
-    if (soundPlay) { playSound(); return; }
-    const soundToggle = e.target.closest('[data-sound-toggle]');
-    if (soundToggle) { toggleSoundPlayback(); return; }
-    const soundLater = e.target.closest('[data-sound-later]');
-    if (soundLater) { dismissSound(); return; }
     const fontToggle = e.target.closest('#fontBtn');
     if (fontToggle) { toggleFontPanel(); return; }
     const fontOpen = e.target.closest('[data-font-open]');
@@ -2280,17 +2038,12 @@ function bindEvents() {
   });
 
   document.addEventListener('click', e => {
-    if (e.target.closest('#soundDock') || e.target.closest('[data-sound-open]')) return;
-    closeSoundDock();
-  });
-
-  document.addEventListener('click', e => {
     if (e.target.closest('.font-wrap') || e.target.closest('[data-font-open]') || e.target.closest('#fontBtn')) return;
     closeFontPanel();
   });
 
   document.addEventListener('keydown', e => {
-    if (e.key === 'Escape') { closeDrawer(); closeFontPanel(); closeSoundDock(); const sr = $('#searchResults'); if (sr) sr.hidden = true; }
+    if (e.key === 'Escape') { closeDrawer(); closeFontPanel(); const sr = $('#searchResults'); if (sr) sr.hidden = true; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-hadith], .ruling-item')) {
       if (e.target.matches('[data-hadith]')) {
         e.preventDefault();
@@ -2345,7 +2098,6 @@ function init() {
   state.store = loadStore();
   initTheme();
   initFont();
-  initSound();
   initNetwork();
   initInstall();
   bindEvents();
