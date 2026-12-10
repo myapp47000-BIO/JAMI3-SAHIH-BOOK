@@ -20,7 +20,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Tajawal:wght@300;400;500;700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.css?v=1.2.0">
+  <link rel="stylesheet" href="css/style.css?v=1.2.1">
 </head>
 <body>
   <a class="skip-link" href="#main">تخطَّ إلى المحتوى</a>
@@ -90,6 +90,7 @@
       <button class="nav-item" data-page="about"><span class="nav-ico">ⓘ</span><span>المنهجية والمصادر</span></button>
 
       <div class="nav-label">التطبيق</div>
+      <button class="nav-item" data-sound-open><span class="nav-ico">♪</span><span>الصوت</span></button>
       <button class="nav-item" data-font-open><span class="nav-ico font-nav-ico">Aa</span><span>الخط وحجمه</span></button>
       <button class="nav-item" data-install><span class="nav-ico">⬇</span><span>تنزيل التطبيق</span></button>
       <button class="nav-item" data-share-app><span class="nav-ico">↗</span><span>مشاركة التطبيق</span></button>
@@ -416,6 +417,51 @@
     <button data-page="favorites"><span>♥</span><small>المفضلة</small></button>
   </nav>
 
+  <!-- ================= مشغّل الصوت ================= -->
+  <button class="sound-fab" id="soundFab" data-sound-open aria-label="فتح مشغل الصوت" aria-expanded="false" aria-controls="soundDock">
+    <span aria-hidden="true">♪</span>
+  </button>
+
+  <div class="sound-dock" id="soundDock" hidden role="dialog" aria-label="مشغل نفحات إيمانية">
+    <div class="sound-card">
+      <div class="sound-head">
+        <span class="sound-badge" aria-hidden="true">♪</span>
+        <div class="sound-head-text">
+          <strong>نفحات إيمانية</strong>
+          <small>عزف الناي · موسيقى هادئة</small>
+        </div>
+        <button class="sound-x" type="button" data-sound-close aria-label="إغلاق المشغل">✕</button>
+      </div>
+      <div class="sound-stage">
+        <div class="sound-welcome" id="soundWelcome">
+          <img src="https://i.ytimg.com/vi/dz_bZGugI7A/hqdefault.jpg" alt="" width="480" height="360" loading="lazy" referrerpolicy="no-referrer">
+          <button class="sound-play" type="button" data-sound-play aria-label="تشغيل نفحات إيمانية">
+            <span class="sound-play-ring" aria-hidden="true">▶</span>
+            <span>تشغيل الصوت</span>
+          </button>
+        </div>
+        <div class="sound-player" id="soundPlayer" hidden></div>
+        <div class="sound-loading" id="soundLoading" hidden>
+          <span class="sound-spinner" aria-hidden="true"></span>
+          <span>جارٍ تجهيز المشغل…</span>
+        </div>
+      </div>
+      <p class="sound-note" id="soundNote">موسيقى هادئة للتأمل أثناء القراءة. تعمل عبر الإنترنت فقط في النسخة التجريبية.</p>
+      <div class="sound-actions" id="soundWelcomeActions">
+        <button class="btn btn-primary btn-small" type="button" data-sound-play>تشغيل الصوت</button>
+        <button class="btn btn-ghost btn-small" type="button" data-sound-later>لاحقاً</button>
+      </div>
+      <div class="sound-player-actions" id="soundPlayerActions" hidden>
+        <button class="btn btn-primary btn-small" type="button" data-sound-toggle>إيقاف مؤقت</button>
+        <span class="sound-state" id="soundState">متوقف</span>
+      </div>
+      <div class="sound-foot">
+        <span class="sound-credit">المصدر: يوتيوب — أنغام الإيمان</span>
+        <a href="https://www.youtube.com/watch?v=dz_bZGugI7A" target="_blank" rel="noopener">فتح المقطع ↗</a>
+      </div>
+    </div>
+  </div>
+
   <noscript>
     <div class="noscript">يحتاج هذا التطبيق إلى JavaScript لعرض الأحاديث والخرائط الذهنية والاختبار.</div>
   </noscript>
@@ -438,7 +484,7 @@
     </div>
   </div>
 
-  <script src="js/data.js?v=1.2.0"></script>
-  <script src="js/app.js?v=1.2.0"></script>
+  <script src="js/data.js?v=1.2.1"></script>
+  <script src="js/app.js?v=1.2.1"></script>
 </body>
 </html>
